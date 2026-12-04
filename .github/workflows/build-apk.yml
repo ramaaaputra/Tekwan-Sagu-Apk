@@ -43,12 +43,13 @@ jobs:
           [ -f icon-512.png ] && cp icon-512.png www/ || true
 
           npm init -y
-          npm install @capacitor/core @capacitor/cli @capacitor/android
+          npm install @capacitor/core @capacitor/cli @capacitor/android @capacitor/filesystem @capacitor/share
 
       - name: Initialize and add Android platform
         run: |
           npx cap init "Tekwan Sagu PO" "com.tekwansagu.po" --web-dir=www
           npx cap add android
+          npx cap sync android
 
       - name: Replace Android app icons cleanly across mipmap densities
         run: |
