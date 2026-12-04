@@ -1,13 +1,11 @@
 {
-  "name": "Kasir & Rekap PO Tekwan Sagu",
-  "short_name": "Tekwan PO",
-  "description": "Aplikasi kasir, pencatatan PO, pengiriman, pembayaran, dan rekap laporan Tekwan Sagu.",
-  "start_url": "./index.html",
+  "name": "Bunda El",
+  "short_name": "Bunda El",
+  "start_url": "./",
   "scope": "./",
   "display": "standalone",
-  "orientation": "portrait",
-  "background_color": "#F7F3EB",
-  "theme_color": "#B45309",
+  "background_color": "#ffffff",
+  "theme_color": "#6d3b1e",
   "icons": [
     {
       "src": "./icon-192.png",
