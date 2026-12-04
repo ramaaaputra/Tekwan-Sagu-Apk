@@ -333,6 +333,9 @@
                     <button type="button" id="btn-open-settings" class="btn-ghost" style="padding: 0.5rem 0.85rem; font-size: 0.82rem;">
                         ⚙️ Pengaturan Toko &amp; PJ
                     </button>
+                    <button type="button" id="btn-request-storage-perm" class="btn-ghost" style="padding: 0.5rem 0.85rem; font-size: 0.82rem;" title="Minta izin akses penyimpanan HP">
+                        🔓 Izin File
+                    </button>
                     <button type="button" id="btn-download-pdf" class="btn-primary" style="padding: 0.5rem 0.85rem; font-size: 0.82rem;">
                         📄 Unduh Laporan PDF
                     </button>
@@ -2152,67 +2155,115 @@
                 return arrayBufferToBase64(bytes.buffer);
             }
 
+
+            async function ensureNativeStoragePermission(silent) {
+                try {
+                    var cap = window.Capacitor;
+                    var isNative = cap && typeof cap.isNativePlatform === 'function' && cap.isNativePlatform();
+                    if (!isNative) return true;
+
+                    var plugins = cap.Plugins || {};
+                    var Filesystem = plugins.Filesystem;
+                    if (!Filesystem) return false;
+
+                    if (typeof Filesystem.checkPermissions === 'function') {
+                        var status = await Filesystem.checkPermissions();
+                        if (status && status.publicStorage === 'granted') {
+                            return true;
+                        }
+                    }
+
+                    if (typeof Filesystem.requestPermissions === 'function') {
+                        var req = await Filesystem.requestPermissions();
+                        if (req && req.publicStorage === 'granted') {
+                            if (!silent) showToast('Izin akses penyimpanan diberikan.');
+                            return true;
+                        } else {
+                            if (!silent) showToast('Izin penyimpanan belum diizinkan. Aktifkan di Pengaturan Aplikasi jika file tidak muncul di Documents.', true);
+                            return false;
+                        }
+                    }
+                    return true;
+                } catch (ePerm) {
+                    console.warn('Kendala cek/minta izin penyimpanan:', ePerm);
+                    return false;
+                }
+            }
+
             async function saveOrShareNativeFile(filename, base64Data, mimeType) {
                 var cap = window.Capacitor;
                 var plugins = cap && cap.Plugins ? cap.Plugins : {};
                 var Filesystem = plugins.Filesystem;
                 var Share = plugins.Share;
 
-                if (!Filesystem) return false;
-
-                var savedToPublic = false;
-                var publicPathInfo = '';
-
-                // 1. Coba simpan ke folder Documents/TekwanSagu (muncul di File Saya -> Documents)
-                try {
-                    if (typeof Filesystem.requestPermissions === 'function') {
-                        await Filesystem.requestPermissions().catch(function () {});
-                    }
-                    await Filesystem.writeFile({
-                        path: 'TekwanSagu/' + filename,
-                        data: base64Data,
-                        directory: 'DOCUMENTS',
-                        recursive: true
-                    });
-                    savedToPublic = true;
-                    publicPathInfo = 'Documents/TekwanSagu/' + filename;
-                } catch (eDoc) {
-                    console.warn('Gagal simpan ke DOCUMENTS:', eDoc);
+                if (!Filesystem) {
+                    return false;
                 }
 
-                // 2. Simpan juga ke CACHE lalu buka dialog Share Android agar bisa langsung Simpan ke Download / Kirim WA
-                try {
-                    var cacheRes = await Filesystem.writeFile({
-                        path: filename,
-                        data: base64Data,
-                        directory: 'CACHE',
-                        recursive: true
-                    });
+                await ensureNativeStoragePermission(false);
 
-                    if (Share && typeof Share.share === 'function' && cacheRes && cacheRes.uri) {
+                var savedUri = '';
+                var savedLocation = '';
+
+                // 1. Simpan ke Directory.DATA atau EXTERNAL (100% diizinkan di semua versi Android tanpa blokir Scoped Storage)
+                var dirsToTry = ['CACHE', 'DATA', 'EXTERNAL', 'DOCUMENTS'];
+                for (var i = 0; i < dirsToTry.length; i++) {
+                    var dirName = dirsToTry[i];
+                    var targetPath = (dirName === 'DOCUMENTS') ? ('TekwanSagu/' + filename) : filename;
+                    try {
+                        var writeRes = await Filesystem.writeFile({
+                            path: targetPath,
+                            data: base64Data,
+                            directory: dirName,
+                            recursive: true
+                        });
+                        if (writeRes && writeRes.uri) {
+                            if (!savedUri) savedUri = writeRes.uri;
+                            if (dirName === 'DOCUMENTS') {
+                                savedLocation = 'Documents/TekwanSagu/' + filename;
+                            }
+                        }
+                    } catch (eWrite) {
+                        console.warn('Gagal tulis ke ' + dirName + ':', eWrite);
+                    }
+                }
+
+                // 2. Panggil Share.share dengan files: [savedUri] (dan fallback url: savedUri)
+                if (Share && typeof Share.share === 'function' && savedUri) {
+                    try {
                         await Share.share({
                             title: filename,
                             text: 'Berkas ' + filename + ' dari Tekwan Sagu PO',
-                            url: cacheRes.uri,
+                            files: [savedUri],
                             dialogTitle: 'Simpan atau Bagikan ' + filename
                         });
-                        showToast(savedToPublic
-                            ? 'Tersimpan di ' + publicPathInfo + ' & siap dibagikan.'
-                            : 'Pilih tujuan simpan/bagikan untuk ' + filename + '.');
+                        showToast(savedLocation
+                            ? 'Tersimpan di ' + savedLocation + ' & menu simpan/bagikan dibuka.'
+                            : 'Pilih tujuan simpan (File Saya / WhatsApp) untuk ' + filename + '.');
                         return true;
-                    }
-                } catch (eShare) {
-                    console.warn('Share dialog ditutup/gagal:', eShare);
-                    if (savedToPublic) {
-                        showToast('File tersimpan di File Saya -> ' + publicPathInfo);
-                        return true;
+                    } catch (eShare1) {
+                        console.warn('Share files[] gagal, mencoba url:', eShare1);
+                        try {
+                            await Share.share({
+                                title: filename,
+                                url: savedUri,
+                                dialogTitle: 'Simpan atau Bagikan ' + filename
+                            });
+                            showToast(savedLocation
+                                ? 'Tersimpan di ' + savedLocation + ' & menu bagikan dibuka.'
+                                : 'Pilih tujuan simpan untuk ' + filename + '.');
+                            return true;
+                        } catch (eShare2) {
+                            console.warn('Share url gagal:', eShare2);
+                        }
                     }
                 }
 
-                if (savedToPublic) {
-                    showToast('File tersimpan di File Saya -> ' + publicPathInfo);
+                if (savedLocation) {
+                    showToast('File tersimpan di File Saya -> ' + savedLocation);
                     return true;
                 }
+
                 return false;
             }
 
@@ -2224,6 +2275,11 @@
                         var b64 = utf8ToBase64(content);
                         var handled = await saveOrShareNativeFile(filename, b64, mimeType || 'text/plain');
                         if (handled) return;
+                        if (navigator.clipboard && navigator.clipboard.writeText) {
+                            await navigator.clipboard.writeText(content).catch(function () {});
+                            showToast('Penyimpanan langsung dibatasi perangkat. Isi ' + filename + ' sudah disalin ke papan klip!', true);
+                            return;
+                        }
                     }
                 } catch (err) {
                     console.warn('Fallback ke unduhan browser:', err);
@@ -2486,9 +2542,8 @@
                         var pdfArrayBuf = doc.output('arraybuffer');
                         var pdfBase64 = arrayBufferToBase64(pdfArrayBuf);
                         saveOrShareNativeFile(pdfFilename, pdfBase64, 'application/pdf').then(function (ok) {
-                            if (!ok) {
-                                doc.save(pdfFilename);
-                                showToast('Laporan PDF berhasil diproses.');
+                            if (!ok && typeof handlePrintReport === 'function') {
+                                handlePrintReport();
                             }
                         });
                     } else {
@@ -3266,6 +3321,15 @@
                 updateFormSubtotal();
                 bindAllEvents();
                 refreshAllViews();
+                var btnPerm = document.getElementById('btn-request-storage-perm');
+                if (btnPerm) {
+                    btnPerm.addEventListener('click', function () {
+                        ensureNativeStoragePermission(false);
+                    });
+                }
+                setTimeout(function () {
+                    ensureNativeStoragePermission(true);
+                }, 900);
             } catch (err) {
                 console.error('Gagal menginisialisasi aplikasi:', err);
                 var shell = document.getElementById('app-shell');
