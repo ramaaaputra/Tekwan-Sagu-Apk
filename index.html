@@ -3,9 +3,15 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <link rel="manifest" href="./manifest.json">
+    <meta name="theme-color" content="#B45309">
+    <meta name="mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="default">
+    <meta name="apple-mobile-web-app-title" content="Bunda El">
     <link rel="icon" type="image/png" sizes="192x192" href="./icon-192.png">
     <link rel="apple-touch-icon" sizes="192x192" href="./icon-192.png">
-    <title>Kasir &amp; Bunda El</title>
+    <title>Bunda El</title>
     <!-- Pustaka eksternal opsional dengan fallback CSS & cetak mandiri -->
     <script src="https://cdn.tailwindcss.com"></script>
     <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -311,7 +317,7 @@
                     <div class="flex flex-wrap items-center gap-2">
                         <button type="button" id="header-store-name-btn" title="Klik untuk ubah Nama Toko" style="background: transparent; border: none; padding: 0; text-align: left;">
                             <span id="header-store-name" style="font-size: 1.4rem; font-weight: 800; color: #291D15; letter-spacing: -0.02em;">
-                                Tekwan Sagu Makmur
+                                Bunda El
                             </span>
                         </button>
                     </div>
@@ -1139,7 +1145,7 @@
             }
 
             var DEFAULT_SETTINGS = {
-                storeName: 'Tekwan Sagu Ciceri',
+                storeName: 'Bunda El',
                 tagline: 'PO Tekwan Sagu • Serang',
                 picName: 'Admin PO',
                 batchName: 'PO #1',
@@ -2328,7 +2334,7 @@
                         taEl.value = previewText || '';
                     }
                 }
-                if (modal) modal.classList.add('open');
+                if (modal) modal.classList.add('is-open');
             }
 
             async function triggerPendingShare() {
@@ -3451,10 +3457,10 @@
 
                 if (btnCloseExport && modalExport) {
                     btnCloseExport.addEventListener('click', function () {
-                        modalExport.classList.remove('open');
+                        modalExport.classList.remove('is-open');
                     });
                     modalExport.addEventListener('click', function (ev) {
-                        if (ev.target === modalExport) modalExport.classList.remove('open');
+                        if (ev.target === modalExport) modalExport.classList.remove('is-open');
                     });
                 }
                 if (btnExportShare) {
@@ -3464,7 +3470,7 @@
                 }
                 if (btnExportOpenPdf) {
                     btnExportOpenPdf.addEventListener('click', function () {
-                        if (modalExport) modalExport.classList.remove('open');
+                        if (modalExport) modalExport.classList.remove('is-open');
                         if (typeof handlePrintReport === 'function') handlePrintReport();
                     });
                 }
@@ -3501,6 +3507,16 @@
                 }
             }
         });
+    </script>
+
+    <script>
+        if ('serviceWorker' in navigator) {
+            window.addEventListener('load', function () {
+                navigator.serviceWorker.register('./sw.js', { scope: './' }).catch(function (err) {
+                    console.warn('Registrasi Service Worker gagal:', err);
+                });
+            });
+        }
     </script>
 </body>
 </html>
