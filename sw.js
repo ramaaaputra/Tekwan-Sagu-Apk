@@ -1,4 +1,4 @@
-const CACHE_NAME = 'tekwan-sagu-po-v9';
+const CACHE_NAME = 'tekwan-sagu-po-v10';
 const ASSETS_TO_CACHE = [
   './',
   './index.html',
