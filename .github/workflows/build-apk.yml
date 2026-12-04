@@ -50,10 +50,11 @@ jobs:
           npx cap init "Tekwan Sagu PO" "com.tekwansagu.po" --web-dir=www
           npx cap add android
 
-      - name: Copy custom icon to Android mipmap resources
+      - name: Replace Android app icons with custom logo
         run: |
           if [ -f icon-512.png ]; then
             for dir in android/app/src/main/res/mipmap-*; do
+              rm -f "$dir/ic_launcher.xml" "$dir/ic_launcher_round.xml"
               cp icon-512.png "$dir/ic_launcher.png"
               cp icon-512.png "$dir/ic_launcher_round.png"
               cp icon-512.png "$dir/ic_launcher_foreground.png"
