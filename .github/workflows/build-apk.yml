@@ -50,15 +50,32 @@ jobs:
           npx cap init "Tekwan Sagu PO" "com.tekwansagu.po" --web-dir=www
           npx cap add android
 
-      - name: Replace Android app icons with custom logo
+      - name: Replace Android app icons cleanly across mipmap densities
         run: |
           if [ -f icon-512.png ]; then
-            for dir in android/app/src/main/res/mipmap-*; do
-              rm -f "$dir/ic_launcher.xml" "$dir/ic_launcher_round.xml"
-              cp icon-512.png "$dir/ic_launcher.png"
-              cp icon-512.png "$dir/ic_launcher_round.png"
-              cp icon-512.png "$dir/ic_launcher_foreground.png"
-            done
+            find android/app/src/main/res -name "ic_launcher*.xml" -delete
+
+            python3 - <<'EOF'
+          import os, shutil
+          from PIL import Image
+
+          src = Image.open("icon-512.png").convert("RGBA")
+          sizes = {
+              "mipmap-mdpi": 48,
+              "mipmap-hdpi": 72,
+              "mipmap-xhdpi": 96,
+              "mipmap-xxhdpi": 144,
+              "mipmap-xxxhdpi": 192,
+          }
+          res_root = "android/app/src/main/res"
+          for folder, px in sizes.items():
+              target_dir = os.path.join(res_root, folder)
+              os.makedirs(target_dir, exist_ok=True)
+              resized = src.resize((px, px), Image.Resampling.LANCZOS)
+              for fname in ["ic_launcher.png", "ic_launcher_round.png", "ic_launcher_foreground.png"]:
+                  resized.save(os.path.join(target_dir, fname), format="PNG")
+          print("Resized mipmap icons successfully.")
+          EOF
           fi
 
       - name: Build Debug APK
