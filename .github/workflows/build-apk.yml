@@ -43,7 +43,7 @@ jobs:
           [ -f icon-512.png ] && cp icon-512.png www/ || true
 
           npm init -y
-          npm install @capacitor/core @capacitor/cli @capacitor/android @capacitor/filesystem @capacitor/share
+          npm install @capacitor/core@6 @capacitor/cli@6 @capacitor/android@6
 
       - name: Initialize and add Android platform
         run: |
