@@ -1001,6 +1001,40 @@
         </div>
     </div>
 
+    
+    <!-- ========================================== -->
+    <!-- MODAL UNDUH / SIMPAN FILE LAPORAN          -->
+    <!-- ========================================== -->
+    <div id="modal-file-export" class="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="file-export-title">
+        <div class="modal-box" style="max-width: 540px;">
+            <div class="flex items-start justify-between gap-3 mb-3">
+                <div>
+                    <h3 id="file-export-title" class="text-lg font-extrabold" style="color: var(--ink-brown);">Simpan Berkas Laporan</h3>
+                    <p id="file-export-sub" class="text-xs mt-0.5" style="color: var(--ink-muted);">Pilih cara menyimpan atau membuka berkas di HP kamu.</p>
+                </div>
+                <button type="button" id="btn-close-file-export" class="btn-ghost" style="padding: 0.35rem 0.65rem; font-size: 0.85rem;">✕</button>
+            </div>
+            <div class="space-y-2.5 text-sm">
+                <div class="p-3 rounded-xl" style="background: var(--cream-50); border: 1px solid var(--cream-200);">
+                    <div class="font-bold text-xs" style="color: var(--ink-muted);">NAMA BERKAS</div>
+                    <div id="file-export-name" class="font-extrabold mt-0.5" style="color: var(--ink-brown);">-</div>
+                </div>
+                <div class="flex flex-wrap gap-2 pt-1">
+                    <button type="button" id="btn-export-share" class="btn-primary" style="padding: 0.55rem 0.9rem; font-size: 0.85rem;">
+                        📤 Simpan / Bagikan ke HP
+                    </button>
+                    <button type="button" id="btn-export-open-pdf" class="btn-secondary" style="padding: 0.55rem 0.9rem; font-size: 0.85rem;">
+                        🖨️ Simpan PDF via Cetak
+                    </button>
+                    <button type="button" id="btn-export-copy" class="btn-ghost" style="padding: 0.55rem 0.9rem; font-size: 0.85rem;">
+                        📋 Salin Isi Teks
+                    </button>
+                </div>
+                <textarea id="file-export-preview" rows="6" readonly class="input-warm w-full text-xs mt-2" style="font-family: monospace; background: #FFFDF9;"></textarea>
+            </div>
+        </div>
+    </div>
+
     <!-- ========================================== -->
     <!-- MODAL 7: PRATINJAU MUAT BACKUP (.JSON)     -->
     <!-- ========================================== -->
@@ -2267,33 +2301,92 @@
                 return false;
             }
 
-            async function downloadFile(filename, content, mimeType) {
-                try {
-                    var cap = window.Capacitor;
-                    var isNative = cap && typeof cap.isNativePlatform === 'function' && cap.isNativePlatform();
-                    if (isNative) {
-                        var b64 = utf8ToBase64(content);
-                        var handled = await saveOrShareNativeFile(filename, b64, mimeType || 'text/plain');
-                        if (handled) return;
-                        if (navigator.clipboard && navigator.clipboard.writeText) {
-                            await navigator.clipboard.writeText(content).catch(function () {});
-                            showToast('Penyimpanan langsung dibatasi perangkat. Isi ' + filename + ' sudah disalin ke papan klip!', true);
-                            return;
-                        }
+
+            var pendingExportPayload = null;
+
+            function openFileExportModal(filename, previewText, base64Data, mimeType, savedInfo) {
+                pendingExportPayload = {
+                    filename: filename,
+                    previewText: previewText || '',
+                    base64Data: base64Data || '',
+                    mimeType: mimeType || 'application/octet-stream'
+                };
+                var modal = document.getElementById('modal-file-export');
+                var nameEl = document.getElementById('file-export-name');
+                var subEl = document.getElementById('file-export-sub');
+                var taEl = document.getElementById('file-export-preview');
+                if (nameEl) nameEl.textContent = filename;
+                if (subEl) {
+                    subEl.textContent = savedInfo
+                        ? savedInfo
+                        : 'Ketuk "Simpan / Bagikan ke HP" atau "Simpan PDF via Cetak" untuk menyimpan berkas.';
+                }
+                if (taEl) {
+                    if (mimeType === 'application/pdf') {
+                        taEl.value = 'Berkas PDF siap disimpan (' + filename + '). Ketuk "Simpan PDF via Cetak" untuk menyimpan langsung ke folder Download/Dokumen HP, atau "Simpan / Bagikan ke HP" untuk mengirim ke WhatsApp/Drive/File.';
+                    } else {
+                        taEl.value = previewText || '';
                     }
-                } catch (err) {
-                    console.warn('Fallback ke unduhan browser:', err);
+                }
+                if (modal) modal.classList.add('open');
+            }
+
+            async function triggerPendingShare() {
+                if (!pendingExportPayload) return;
+                var p = pendingExportPayload;
+                var cap = window.Capacitor;
+                var isNative = cap && typeof cap.isNativePlatform === 'function' && cap.isNativePlatform();
+                if (isNative && p.base64Data) {
+                    var ok = await saveOrShareNativeFile(p.filename, p.base64Data, p.mimeType);
+                    if (ok) return;
+                }
+                if (p.previewText && p.mimeType !== 'application/pdf') {
+                    var blob = new Blob([p.previewText], { type: p.mimeType || 'text/plain;charset=utf-8' });
+                    var url = URL.createObjectURL(blob);
+                    var a = document.createElement('a');
+                    a.href = url;
+                    a.download = p.filename;
+                    document.body.appendChild(a);
+                    a.click();
+                    document.body.removeChild(a);
+                    setTimeout(function () { URL.revokeObjectURL(url); }, 500);
+                    showToast('Mengunduh ' + p.filename + '...');
+                } else if (typeof handlePrintReport === 'function') {
+                    handlePrintReport();
+                }
+            }
+
+            async function downloadFile(filename, content, mimeType) {
+                var cap = window.Capacitor;
+                var isNative = cap && typeof cap.isNativePlatform === 'function' && cap.isNativePlatform();
+                var b64 = '';
+                try {
+                    b64 = utf8ToBase64(content);
+                } catch (eB64) {
+                    console.warn('Gagal encode base64:', eB64);
                 }
 
-                var blob = new Blob([content], { type: mimeType || 'text/plain;charset=utf-8' });
-                var url = URL.createObjectURL(blob);
-                var a = document.createElement('a');
-                a.href = url;
-                a.download = filename;
-                document.body.appendChild(a);
-                a.click();
-                document.body.removeChild(a);
-                setTimeout(function () { URL.revokeObjectURL(url); }, 500);
+                if (isNative && b64) {
+                    var handled = await saveOrShareNativeFile(filename, b64, mimeType || 'text/plain');
+                    if (handled) return;
+                }
+
+                openFileExportModal(filename, content, b64, mimeType || 'text/plain;charset=utf-8',
+                    isNative
+                        ? 'Menu simpan/bagikan langsung tidak terbuka otomatis. Gunakan tombol di bawah ini.'
+                        : 'Unduhan disiapkan untuk ' + filename + '.');
+
+                if (!isNative) {
+                    var blob = new Blob([content], { type: mimeType || 'text/plain;charset=utf-8' });
+                    var url = URL.createObjectURL(blob);
+                    var a = document.createElement('a');
+                    a.href = url;
+                    a.download = filename;
+                    document.body.appendChild(a);
+                    a.click();
+                    document.body.removeChild(a);
+                    setTimeout(function () { URL.revokeObjectURL(url); }, 500);
+                }
             }
 
             function handleDownloadCsv() {
@@ -2538,12 +2631,18 @@
 
                     var cap = window.Capacitor;
                     var isNative = cap && typeof cap.isNativePlatform === 'function' && cap.isNativePlatform();
+                    var pdfArrayBuf = doc.output('arraybuffer');
+                    var pdfBase64 = arrayBufferToBase64(pdfArrayBuf);
                     if (isNative) {
-                        var pdfArrayBuf = doc.output('arraybuffer');
-                        var pdfBase64 = arrayBufferToBase64(pdfArrayBuf);
                         saveOrShareNativeFile(pdfFilename, pdfBase64, 'application/pdf').then(function (ok) {
-                            if (!ok && typeof handlePrintReport === 'function') {
-                                handlePrintReport();
+                            if (!ok) {
+                                openFileExportModal(
+                                    pdfFilename,
+                                    '',
+                                    pdfBase64,
+                                    'application/pdf',
+                                    'Ketuk "Simpan PDF via Cetak" untuk menyimpan file PDF langsung ke HP.'
+                                );
                             }
                         });
                     } else {
@@ -3321,7 +3420,44 @@
                 updateFormSubtotal();
                 bindAllEvents();
                 refreshAllViews();
-                var btnPerm = document.getElementById('btn-request-storage-perm');
+
+                var btnCloseExport = document.getElementById('btn-close-file-export');
+                var modalExport = document.getElementById('modal-file-export');
+                var btnExportShare = document.getElementById('btn-export-share');
+                var btnExportOpenPdf = document.getElementById('btn-export-open-pdf');
+                var btnExportCopy = document.getElementById('btn-export-copy');
+
+                if (btnCloseExport && modalExport) {
+                    btnCloseExport.addEventListener('click', function () {
+                        modalExport.classList.remove('open');
+                    });
+                    modalExport.addEventListener('click', function (ev) {
+                        if (ev.target === modalExport) modalExport.classList.remove('open');
+                    });
+                }
+                if (btnExportShare) {
+                    btnExportShare.addEventListener('click', function () {
+                        triggerPendingShare();
+                    });
+                }
+                if (btnExportOpenPdf) {
+                    btnExportOpenPdf.addEventListener('click', function () {
+                        if (modalExport) modalExport.classList.remove('open');
+                        if (typeof handlePrintReport === 'function') handlePrintReport();
+                    });
+                }
+                if (btnExportCopy) {
+                    btnExportCopy.addEventListener('click', function () {
+                        if (!pendingExportPayload) return;
+                        var txt = pendingExportPayload.previewText || pendingExportPayload.filename;
+                        if (typeof copyTextFallback === 'function') {
+                            copyTextFallback(txt);
+                            showToast('Teks berhasil disalin ke papan klip.');
+                        }
+                    });
+                }
+
+                                var btnPerm = document.getElementById('btn-request-storage-perm');
                 if (btnPerm) {
                     btnPerm.addEventListener('click', function () {
                         ensureNativeStoragePermission(false);
