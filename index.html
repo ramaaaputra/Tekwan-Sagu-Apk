@@ -69,6 +69,8 @@
             --accent-second: #C2410C;
             --text-main: #291D15;
             --text-muted: #5C4938;
+            --desktop-virtual-width: 1280px;
+            --desktop-scale: 1;
         }
 
         * {
@@ -171,11 +173,18 @@
             border-color: #D6C9AE;
         }
 
-        /* Mode Desktop (bisa diaktifkan manual tanpa fitur Desktop site browser) */
+        /* Mode Desktop: render kanvas desktop 1280px lalu diskalakan agar muat di layar HP seperti Desktop site */
+        body.desktop-mode-active {
+            overflow-x: hidden;
+        }
+
         body.desktop-mode-active #app-shell {
-            max-width: 96rem !important;
-            padding-left: 1.5rem !important;
-            padding-right: 1.5rem !important;
+            width: var(--desktop-virtual-width, 1280px) !important;
+            max-width: none !important;
+            margin: 0 !important;
+            padding: 1.25rem 1.5rem !important;
+            transform: scale(var(--desktop-scale, 1));
+            transform-origin: top left;
         }
 
         body.desktop-mode-active .desktop-split-grid {
@@ -1153,8 +1162,32 @@
 
             var STORAGE_KEY = 'tekwan_sagu_po_app_v3';
             var DESKTOP_MODE_KEY = 'tekwan_sagu_desktop_mode_v1';
+            var DESKTOP_VIRTUAL_WIDTH = 1280;
             var DEFAULT_UNIT_PRICE = 20000;
             var DEFAULT_BATCH_DATE = '2026-12-04';
+
+            function syncDesktopViewportScale() {
+                var shell = document.getElementById('app-shell');
+                if (!shell) return;
+
+                if (!document.body.classList.contains('desktop-mode-active')) {
+                    shell.style.height = '';
+                    document.body.style.minHeight = '';
+                    document.documentElement.style.setProperty('--desktop-scale', '1');
+                    return;
+                }
+
+                var availWidth = Math.max(280, window.innerWidth || document.documentElement.clientWidth || 360);
+                var scale = availWidth / DESKTOP_VIRTUAL_WIDTH;
+                document.documentElement.style.setProperty('--desktop-virtual-width', DESKTOP_VIRTUAL_WIDTH + 'px');
+                document.documentElement.style.setProperty('--desktop-scale', String(scale));
+
+                shell.style.height = 'auto';
+                var unscaledHeight = shell.getBoundingClientRect().height / (scale || 1);
+                var scaledHeight = Math.ceil(unscaledHeight * scale);
+                shell.style.height = unscaledHeight + 'px';
+                document.body.style.minHeight = scaledHeight + 'px';
+            }
 
             function applyDesktopMode(enabled) {
                 var isEnabled = Boolean(enabled);
@@ -1176,6 +1209,7 @@
                 } catch (e) {
                     console.warn('Gagal menyimpan preferensi Mode Desktop:', e);
                 }
+                syncDesktopViewportScale();
             }
 
             function loadDesktopModePreference() {
@@ -1962,6 +1996,7 @@
                 renderStatsAndDestinations(summary);
                 renderOrdersList();
                 saveToStorage();
+                syncDesktopViewportScale();
             }
 
             function setFormPaymentMethod(method) {
@@ -2764,12 +2799,28 @@
             }
 
             function bindAllEvents() {
+                window.addEventListener('resize', syncDesktopViewportScale);
+                window.addEventListener('orientationchange', function () {
+                    setTimeout(syncDesktopViewportScale, 120);
+                });
+                if (typeof ResizeObserver !== 'undefined') {
+                    var shellEl = document.getElementById('app-shell');
+                    if (shellEl) {
+                        var ro = new ResizeObserver(function () {
+                            if (document.body.classList.contains('desktop-mode-active')) {
+                                syncDesktopViewportScale();
+                            }
+                        });
+                        ro.observe(shellEl);
+                    }
+                }
+
                 var btnToggleDesktop = document.getElementById('btn-toggle-desktop-mode');
                 if (btnToggleDesktop) {
                     btnToggleDesktop.addEventListener('click', function () {
                         var nextState = !document.body.classList.contains('desktop-mode-active');
                         applyDesktopMode(nextState);
-                        showToast(nextState ? 'Mode Desktop diaktifkan.' : 'Mode Desktop dimatikan.');
+                        showToast(nextState ? 'Mode Desktop (1280px) diaktifkan.' : 'Mode Desktop dimatikan.');
                     });
                 }
 
@@ -3218,6 +3269,7 @@
                     filterPayment.addEventListener('change', function (e) {
                         state.filters.payment = e.target.value;
                         renderOrdersList();
+                        syncDesktopViewportScale();
                     });
                 }
 
@@ -3226,6 +3278,7 @@
                     filterMethod.addEventListener('change', function (e) {
                         state.filters.method = e.target.value;
                         renderOrdersList();
+                        syncDesktopViewportScale();
                     });
                 }
 
@@ -3235,6 +3288,7 @@
                         state.filters.destination = e.target.value;
                         renderStatsAndDestinations(computeSummary());
                         renderOrdersList();
+                        syncDesktopViewportScale();
                     });
                 }
 
@@ -3243,6 +3297,7 @@
                     filterSearch.addEventListener('input', function (e) {
                         state.filters.search = e.target.value || '';
                         renderOrdersList();
+                        syncDesktopViewportScale();
                     });
                 }
 
@@ -3252,6 +3307,7 @@
                         state.filters.destination = 'all';
                         renderStatsAndDestinations(computeSummary());
                         renderOrdersList();
+                        syncDesktopViewportScale();
                     });
                 }
 
@@ -3263,6 +3319,7 @@
                     if (filterSearch) filterSearch.value = '';
                     renderStatsAndDestinations(computeSummary());
                     renderOrdersList();
+                    syncDesktopViewportScale();
                 };
 
                 var btnResetFilters = document.getElementById('btn-reset-filters');
@@ -3306,6 +3363,7 @@
                         if (state.filters.status === 'cancelled') state.filters.status = 'all';
                         if (filterPayment) filterPayment.value = qf;
                         renderOrdersList();
+                        syncDesktopViewportScale();
                         return;
                     }
 
@@ -3396,6 +3454,7 @@
                         if (state.filters.status === 'cancelled') state.filters.status = 'all';
                         renderStatsAndDestinations(computeSummary());
                         renderOrdersList();
+                        syncDesktopViewportScale();
                         return;
                     }
 
@@ -3403,6 +3462,7 @@
                     if (statusFilterBtn) {
                         state.filters.status = statusFilterBtn.getAttribute('data-status-filter') || 'all';
                         renderOrdersList();
+                        syncDesktopViewportScale();
                         return;
                     }
 
@@ -3507,7 +3567,6 @@
 
             try {
                 loadFromStorage();
-                applyDesktopMode(loadDesktopModePreference());
                 var priceInp = document.getElementById('order-unit-price');
                 var paidInp = document.getElementById('order-paid-amount');
                 var recInp = document.getElementById('order-received-amount');
@@ -3519,6 +3578,7 @@
                 updateFormSubtotal();
                 bindAllEvents();
                 refreshAllViews();
+                applyDesktopMode(loadDesktopModePreference());
 
                 var btnCloseExport = document.getElementById('btn-close-file-export');
                 var modalExport = document.getElementById('modal-file-export');
