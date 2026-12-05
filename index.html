@@ -3,6 +3,8 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <script async src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-2427851247310825"
+         crossorigin="anonymous"></script>
     <link rel="manifest" href="./manifest.json">
     <meta name="theme-color" content="#B45309">
     <meta name="mobile-web-app-capable" content="yes">
@@ -11,7 +13,8 @@
     <meta name="apple-mobile-web-app-title" content="Bunda El">
     <link rel="icon" type="image/png" sizes="192x192" href="./icon-192.png">
     <link rel="apple-touch-icon" sizes="192x192" href="./icon-192.png">
-    <title>Bunda El</title>
+    <title>Bunda El — Pre-Order Tekwan Sagu &amp; Pencatatan PO</title>
+    <meta name="description" content="Layanan Pre-Order Tekwan Sagu hangat Bunda El dan sistem pencatatan pesanan PO, rekap pengiriman, pembayaran, serta laporan otomatis.">
     <!-- Pustaka eksternal opsional dengan fallback CSS & cetak mandiri -->
     <script src="https://cdn.tailwindcss.com"></script>
     <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -286,6 +289,7 @@
 
         @media (min-width: 768px) {
             .md\:grid-cols-2 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+            .md\:grid-cols-3 { grid-template-columns: repeat(3, minmax(0, 1fr)); }
         }
 
         @media (min-width: 1024px) {
@@ -739,6 +743,39 @@
                 <div id="orders-list-container" class="space-y-3"></div>
             </section>
         </div>
+
+        <!-- 4. INFORMASI USAHA, CARA PO & KEBIJAKAN PRIVASI SITUS -->
+        <footer class="warm-card p-4 sm:p-6 space-y-4" aria-label="Informasi Usaha dan Kebijakan Situs">
+            <div style="border-bottom: 1px solid #E6DEC8; padding-bottom: 0.75rem;">
+                <h2 style="font-size: 1rem; font-weight: 800; color: #291D15; margin: 0;">Tentang Bunda El &amp; Layanan Pre-Order Tekwan Sagu</h2>
+                <p style="font-size: 0.82rem; color: #5C4938; line-height: 1.55; margin: 0.35rem 0 0 0;">
+                    Bunda El menyediakan sajian Tekwan Sagu hangat yang dibuat segar berdasarkan sistem kloter Pre-Order (PO) untuk wilayah Serang, Cilegon, Ciruas, Kramatwatu, dan sekitarnya. Halaman web ini berfungsi sebagai pusat pencatatan pesanan PO, pemantauan status pengantaran, rincian pembayaran, serta rekap laporan batch secara mandiri.
+                </p>
+            </div>
+
+            <div class="grid grid-cols-1 md:grid-cols-3 gap-3.5" style="font-size: 0.8rem; color: #5C4938; line-height: 1.55;">
+                <div style="background-color: #F7F3EB; border: 1px solid #E6DEC8; border-radius: 0.85rem; padding: 0.85rem;">
+                    <h3 style="font-size: 0.84rem; font-weight: 700; color: #291D15; margin: 0 0 0.35rem 0;">📦 Alur Pemesanan PO</h3>
+                    <p style="margin: 0;">
+                        Setiap kloter PO dibuka sesuai tanggal batch yang tertera pada bagian atas halaman. Pemesan dapat memilih pengambilan langsung di tempat maupun pengantaran ke alamat tujuan dengan metode pembayaran Cash, Transfer, atau QRIS.
+                    </p>
+                </div>
+
+                <div style="background-color: #F7F3EB; border: 1px solid #E6DEC8; border-radius: 0.85rem; padding: 0.85rem;">
+                    <h3 style="font-size: 0.84rem; font-weight: 700; color: #291D15; margin: 0 0 0.35rem 0;">🔒 Kebijakan Privasi &amp; Penyimpanan</h3>
+                    <p style="margin: 0;">
+                        Data pesanan, pengaturan toko, dan rekap batch disimpan secara lokal pada penyimpanan browser perangkat pengguna (localStorage) sehingga dapat dicadangkan kapan saja melalui berkas JSON/CSV. Situs ini juga dapat menayangkan layanan iklan pihak ketiga (seperti Google AdSense) yang menggunakan cookie sesuai kebijakan privasi penyedia iklan.
+                    </p>
+                </div>
+
+                <div style="background-color: #F7F3EB; border: 1px solid #E6DEC8; border-radius: 0.85rem; padding: 0.85rem;">
+                    <h3 style="font-size: 0.84rem; font-weight: 700; color: #291D15; margin: 0 0 0.35rem 0;">📞 Kontak &amp; Pengelola</h3>
+                    <p style="margin: 0;">
+                        Pengelola: <strong>Bunda El — Serang, Banten</strong>. Untuk konfirmasi jadwal kloter PO, perubahan alamat pengantaran, atau pertanyaan layanan, silakan hubungi Penanggung Jawab (PJ) kloter yang tercantum pada bagian identitas toko.
+                    </p>
+                </div>
+            </div>
+        </footer>
     </div>
 
     <!-- ========================================== -->
@@ -1056,20 +1093,20 @@
     <!-- MODAL UNDUH / SIMPAN FILE LAPORAN          -->
     <!-- ========================================== -->
     <div id="modal-file-export" class="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="file-export-title">
-        <div class="modal-box" style="max-width: 540px;">
-            <div class="flex items-start justify-between gap-3 mb-3">
+        <div class="modal-panel p-5 space-y-4" style="max-width: 540px;">
+            <div class="flex items-start justify-between gap-3">
                 <div>
-                    <h3 id="file-export-title" class="text-lg font-extrabold" style="color: var(--ink-brown);">Simpan Berkas Laporan</h3>
-                    <p id="file-export-sub" class="text-xs mt-0.5" style="color: var(--ink-muted);">Pilih cara menyimpan atau membuka berkas di HP kamu.</p>
+                    <h3 id="file-export-title" style="font-size: 1.05rem; font-weight: 800; color: #291D15; margin: 0;">Simpan Berkas Laporan</h3>
+                    <p id="file-export-sub" style="font-size: 0.76rem; color: #5C4938; margin: 0.2rem 0 0 0;">Pilih cara menyimpan atau membuka berkas di HP kamu.</p>
                 </div>
                 <button type="button" id="btn-close-file-export" class="btn-ghost" style="padding: 0.35rem 0.65rem; font-size: 0.85rem;">✕</button>
             </div>
-            <div class="space-y-2.5 text-sm">
-                <div class="p-3 rounded-xl" style="background: var(--cream-50); border: 1px solid var(--cream-200);">
-                    <div class="font-bold text-xs" style="color: var(--ink-muted);">NAMA BERKAS</div>
-                    <div id="file-export-name" class="font-extrabold mt-0.5" style="color: var(--ink-brown);">-</div>
+            <div class="space-y-2.5" style="font-size: 0.85rem;">
+                <div style="background: #F7F3EB; border: 1px solid #E6DEC8; border-radius: 0.75rem; padding: 0.75rem;">
+                    <div style="font-weight: 700; font-size: 0.72rem; color: #5C4938;">NAMA BERKAS</div>
+                    <div id="file-export-name" style="font-weight: 800; color: #291D15; margin-top: 0.15rem;">-</div>
                 </div>
-                <div class="flex flex-wrap gap-2 pt-1">
+                <div class="flex flex-wrap gap-2" style="padding-top: 0.25rem;">
                     <button type="button" id="btn-export-share" class="btn-primary" style="padding: 0.55rem 0.9rem; font-size: 0.85rem;">
                         📤 Simpan / Bagikan ke HP
                     </button>
@@ -1080,7 +1117,7 @@
                         📋 Salin Isi Teks
                     </button>
                 </div>
-                <textarea id="file-export-preview" rows="6" readonly class="input-warm w-full text-xs mt-2" style="font-family: monospace; background: #FFFDF9;"></textarea>
+                <textarea id="file-export-preview" rows="6" readonly class="warm-input" style="font-family: monospace; font-size: 0.75rem; background: #FFFDF9;"></textarea>
             </div>
         </div>
     </div>
@@ -1246,7 +1283,7 @@
 
             var DEFAULT_SETTINGS = {
                 storeName: 'Bunda El',
-                tagline: 'PO Tekwan Sagu • Serang',
+                tagline: 'PO Tekwan Sagu Hangat • Serang',
                 picName: 'Admin PO',
                 batchName: 'PO #1',
                 batchDate: DEFAULT_BATCH_DATE,
@@ -2632,7 +2669,7 @@
                     var rem = getOrderRemainingAmount(o);
                     var chg = getOrderChangeAmount(o);
                     var chgTxt = chg > 0 ? (' • Kembali ' + formatRupiah(chg) + (o.changeGiven ? ' (Sudah)' : ' (BELUM DIBERI)')) : '';
-                    var unpaidFlag = isOrderDeliveredUnpaid(o) ? ' [DIANTAR BELUM LUNAS]' : '';
+                    var unpaidFlag = isOrderDeliveredUnpaid(o) ? ' [ANTAR BLM LUNAS]' : '';
                     return '<tr>' +
                         '<td>' + (idx + 1) + '</td>' +
                         '<td>' + escapeHtml(o.customer) + '</td>' +
