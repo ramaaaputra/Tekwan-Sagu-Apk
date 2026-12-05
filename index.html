@@ -171,6 +171,39 @@
             border-color: #D6C9AE;
         }
 
+        /* Mode Desktop (bisa diaktifkan manual tanpa fitur Desktop site browser) */
+        body.desktop-mode-active #app-shell {
+            max-width: 96rem !important;
+            padding-left: 1.5rem !important;
+            padding-right: 1.5rem !important;
+        }
+
+        body.desktop-mode-active .desktop-split-grid {
+            grid-template-columns: repeat(12, minmax(0, 1fr)) !important;
+        }
+
+        body.desktop-mode-active .desktop-col-left {
+            grid-column: span 5 / span 5 !important;
+        }
+
+        body.desktop-mode-active .desktop-col-right {
+            grid-column: span 7 / span 7 !important;
+        }
+
+        body.desktop-mode-active .desktop-stats-grid {
+            grid-template-columns: repeat(4, minmax(0, 1fr)) !important;
+        }
+
+        body.desktop-mode-active #orders-list-container {
+            display: grid !important;
+            grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+            gap: 0.85rem !important;
+        }
+
+        body.desktop-mode-active #orders-list-container > * {
+            margin-top: 0 !important;
+        }
+
         .modal-backdrop {
             position: fixed;
             inset: 0;
@@ -336,6 +369,9 @@
 
                 <!-- Tombol Aksi Utama Header -->
                 <div class="flex flex-wrap items-center gap-2">
+                    <button type="button" id="btn-toggle-desktop-mode" class="btn-ghost" style="padding: 0.5rem 0.85rem; font-size: 0.82rem;" aria-pressed="false" title="Aktifkan atau nonaktifkan tata letak lebar Mode Desktop">
+                        🖥️ Mode Desktop: Off
+                    </button>
                     <button type="button" id="btn-open-settings" class="btn-ghost" style="padding: 0.5rem 0.85rem; font-size: 0.82rem;">
                         ⚙️ Pengaturan Toko &amp; PJ
                     </button>
@@ -370,7 +406,7 @@
 
         <!-- 2. RINGKASAN STATISTIK, INDIKATOR PENTING & REKAP PER TUJUAN -->
         <section aria-label="Ringkasan Statistik PO" class="space-y-3">
-            <div class="grid grid-cols-2 sm:grid-cols-4 gap-2.5 sm:gap-3">
+            <div class="grid grid-cols-2 sm:grid-cols-4 gap-2.5 sm:gap-3 desktop-stats-grid">
                 <div class="warm-card" style="padding: 0.85rem;">
                     <p style="font-size: 0.7rem; font-weight: 700; text-transform: uppercase; color: #5C4938; margin: 0;">Porsi Aktif</p>
                     <p id="stat-active-qty" style="font-size: 1.45rem; font-weight: 800; color: #B45309; margin: 0.25rem 0 0 0;">0</p>
@@ -461,9 +497,9 @@
         </section>
 
         <!-- 3. GRID UTAMA: FORM PO BARU (KIRI) & DAFTAR PESANAN (KANAN) -->
-        <div class="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start desktop-split-grid">
             <!-- Form Tambah Pesanan PO Baru -->
-            <section class="warm-card p-4 sm:p-5 lg:col-span-5 space-y-4">
+            <section class="warm-card p-4 sm:p-5 lg:col-span-5 space-y-4 desktop-col-left">
                 <div style="border-bottom: 1px solid #E6DEC8; padding-bottom: 0.75rem;">
                     <h2 style="font-size: 1.05rem; font-weight: 700; color: #291D15; margin: 0;">➕ Tambah Pesanan PO Baru</h2>
                     <p style="font-size: 0.76rem; color: #5C4938; margin: 0.25rem 0 0 0;">Catat pemesan, tujuan, jumlah porsi, harga, pembayaran, pengiriman &amp; kembalian.</p>
@@ -638,7 +674,7 @@
             </section>
 
             <!-- Daftar Pesanan & Filter -->
-            <section class="warm-card p-4 sm:p-5 lg:col-span-7 space-y-4">
+            <section class="warm-card p-4 sm:p-5 lg:col-span-7 space-y-4 desktop-col-right">
                 <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2" style="border-bottom: 1px solid #E6DEC8; padding-bottom: 0.75rem;">
                     <div>
                         <h2 style="font-size: 1.05rem; font-weight: 700; color: #291D15; margin: 0;">📋 Daftar Pesanan PO</h2>
@@ -1007,7 +1043,6 @@
         </div>
     </div>
 
-    
     <!-- ========================================== -->
     <!-- MODAL UNDUH / SIMPAN FILE LAPORAN          -->
     <!-- ========================================== -->
@@ -1117,8 +1152,39 @@
             'use strict';
 
             var STORAGE_KEY = 'tekwan_sagu_po_app_v3';
+            var DESKTOP_MODE_KEY = 'tekwan_sagu_desktop_mode_v1';
             var DEFAULT_UNIT_PRICE = 20000;
             var DEFAULT_BATCH_DATE = '2026-12-04';
+
+            function applyDesktopMode(enabled) {
+                var isEnabled = Boolean(enabled);
+                if (isEnabled) {
+                    document.body.classList.add('desktop-mode-active');
+                } else {
+                    document.body.classList.remove('desktop-mode-active');
+                }
+                var btn = document.getElementById('btn-toggle-desktop-mode');
+                if (btn) {
+                    btn.setAttribute('aria-pressed', isEnabled ? 'true' : 'false');
+                    btn.textContent = isEnabled ? '🖥️ Mode Desktop: On' : '🖥️ Mode Desktop: Off';
+                    btn.style.backgroundColor = isEnabled ? '#B45309' : '#FFFDF9';
+                    btn.style.color = isEnabled ? '#FFFDF9' : '#291D15';
+                    btn.style.borderColor = isEnabled ? '#92400E' : '#E6DEC8';
+                }
+                try {
+                    localStorage.setItem(DESKTOP_MODE_KEY, isEnabled ? '1' : '0');
+                } catch (e) {
+                    console.warn('Gagal menyimpan preferensi Mode Desktop:', e);
+                }
+            }
+
+            function loadDesktopModePreference() {
+                try {
+                    return localStorage.getItem(DESKTOP_MODE_KEY) === '1';
+                } catch (e) {
+                    return false;
+                }
+            }
 
             function getTodayIsoDate() {
                 try {
@@ -1750,7 +1816,7 @@
 
                 if (filtered.length === 0) {
                     container.innerHTML =
-                        '<div style="border: 1px dashed #E6DEC8; background-color: #EFE7D8; border-radius: 1rem; padding: 1.5rem; text-align: center;" class="space-y-2">' +
+                        '<div style="grid-column: 1 / -1; border: 1px dashed #E6DEC8; background-color: #EFE7D8; border-radius: 1rem; padding: 1.5rem; text-align: center;" class="space-y-2">' +
                         '<p style="font-size: 0.9rem; font-weight: 700; color: #291D15; margin: 0;">Tidak ada pesanan yang cocok dengan filter saat ini</p>' +
                         '<p style="font-size: 0.78rem; color: #5C4938; margin: 0;">Coba ubah kata kunci pencarian atau reset filter.</p>' +
                         '<button type="button" id="btn-empty-reset-filter" class="btn-ghost" style="padding: 0.4rem 0.85rem; font-size: 0.78rem;">Reset Semua Filter</button>' +
@@ -2178,7 +2244,6 @@
                 }
             }
 
-
             function arrayBufferToBase64(buffer) {
                 var binary = '';
                 var bytes = new Uint8Array(buffer);
@@ -2194,7 +2259,6 @@
                 var bytes = new TextEncoder().encode(str);
                 return arrayBufferToBase64(bytes.buffer);
             }
-
 
             async function ensureNativeStoragePermission(silent) {
                 try {
@@ -2245,7 +2309,6 @@
                 var savedUri = '';
                 var savedLocation = '';
 
-                // 1. Simpan ke Directory.DATA atau EXTERNAL (100% diizinkan di semua versi Android tanpa blokir Scoped Storage)
                 var dirsToTry = ['CACHE', 'DATA', 'EXTERNAL', 'DOCUMENTS'];
                 for (var i = 0; i < dirsToTry.length; i++) {
                     var dirName = dirsToTry[i];
@@ -2268,7 +2331,6 @@
                     }
                 }
 
-                // 2. Panggil Share.share dengan files: [savedUri] (dan fallback url: savedUri)
                 if (Share && typeof Share.share === 'function' && savedUri) {
                     try {
                         await Share.share({
@@ -2306,7 +2368,6 @@
 
                 return false;
             }
-
 
             var pendingExportPayload = null;
 
@@ -2703,6 +2764,15 @@
             }
 
             function bindAllEvents() {
+                var btnToggleDesktop = document.getElementById('btn-toggle-desktop-mode');
+                if (btnToggleDesktop) {
+                    btnToggleDesktop.addEventListener('click', function () {
+                        var nextState = !document.body.classList.contains('desktop-mode-active');
+                        applyDesktopMode(nextState);
+                        showToast(nextState ? 'Mode Desktop diaktifkan.' : 'Mode Desktop dimatikan.');
+                    });
+                }
+
                 // Form Tambah Pesanan PO Baru
                 var newOrderForm = document.getElementById('new-order-form');
                 if (newOrderForm) {
@@ -3437,6 +3507,7 @@
 
             try {
                 loadFromStorage();
+                applyDesktopMode(loadDesktopModePreference());
                 var priceInp = document.getElementById('order-unit-price');
                 var paidInp = document.getElementById('order-paid-amount');
                 var recInp = document.getElementById('order-received-amount');
@@ -3485,7 +3556,7 @@
                     });
                 }
 
-                                var btnPerm = document.getElementById('btn-request-storage-perm');
+                var btnPerm = document.getElementById('btn-request-storage-perm');
                 if (btnPerm) {
                     btnPerm.addEventListener('click', function () {
                         ensureNativeStoragePermission(false);
